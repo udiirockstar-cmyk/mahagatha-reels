@@ -20,4 +20,4 @@ jobs:
           pip install edge-tts requests
 
       - name: Run main script
-                run: PYTHONPATH=src:src/src:src/src/src python src/src/src/src/main.py
+        run: python src/src/src/src/main.py
