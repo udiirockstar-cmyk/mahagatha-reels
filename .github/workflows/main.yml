@@ -16,7 +16,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-lohit-deva
           pip install -r requirements.txt
 
       - name: Run main script
@@ -25,3 +25,9 @@ jobs:
           cp day*.json stories/
           export PYTHONPATH=$(find . -name "tts.py" -printf "%h:")$(find . -name "video.py" -printf "%h:")$(find . -name "post.py" -printf "%h:")
           python src/src/src/src/main.py day01
+
+      - name: Save video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: output/
