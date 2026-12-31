@@ -1,30 +1,33 @@
-import base64
+import wave
 import subprocess
 from google import genai
+from google.genai import types
 
 MODEL = "gemini-2.5-flash-preview-tts"
 VOICE = "Charon"
-STYLE = "धीमी, गहरी, भावुक कहानी सुनाने वाली आवाज़, ठहराव के साथ"
+STYLE = "धीमी, गहरी, भावुक कहानी सुनाने वाली आवाज़ में, ठहराव के साथ बोलो"
 
-client = genai.Client()  # GEMINI_API_KEY अपने आप पढ़ता है
+client = genai.Client(http_options=types.HttpOptions(api_version="v1beta"))
 
 def speak(text, out_path):
-    interaction = client.interactions.create(
+    response = client.models.generate_content(
         model=MODEL,
-        input=[{
-            "type": "user_input",
-            "content": [{
-                "type": "text",
-                "text": text,
-                "annotations": [{"type": "speech_metadata", "style": STYLE}],
-            }],
-        }],
-        response_format={"type": "audio"},
-        generation_config={"speech_config": [{"voice": VOICE}]},
+        contents=f"{STYLE}: {text}",
+        config=types.GenerateContentConfig(
+            response_modalities=["AUDIO"],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE)
+                )
+            ),
+        ),
     )
-    audio = base64.b64decode(interaction.output_audio.data)
+    pcm = response.candidates[0].content.parts[0].inline_data.data
     wav_path = str(out_path) + ".tmp.wav"
-    with open(wav_path, "wb") as f:
-        f.write(audio)
+    with wave.open(wav_path, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(24000)
+        f.writeframes(pcm)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_path, str(out_path)], check=True)
     return out_path
