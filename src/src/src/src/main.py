@@ -1,33 +1,15 @@
-name: run-video-pipeline
+import sys, json, os
+from tts import speak
+from video import build
 
-on:
-  workflow_dispatch:
+story = sys.argv[1]
+with open(f"stories/{story}.json", encoding="utf-8") as f:
+    data = json.load(f)
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+os.makedirs("output/audio", exist_ok=True)
+for i, s in enumerate(data["scenes"]):
+    speak(s["text"], f"output/audio/{i:02d}.mp3")
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-lohit-deva
-          pip install -r requirements.txt
-
-      - name: Run main script
-        run: |
-          mkdir -p stories
-          cp day*.json stories/
-          export PYTHONPATH=$(find . -name "tts.py" -printf "%h:")$(find . -name "video.py" -printf "%h:")$(find . -name "post.py" -printf "%h:")
-          python src/src/src/src/main.py day01
-
-      - name: Save video
-        uses: actions/upload-artifact@v4
-        with:
-          name: video
-          path: output/
+out = f"output/{story}.mp4"
+build(data["scenes"], "output/audio", out)
+print("done", out)
