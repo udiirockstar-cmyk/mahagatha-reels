@@ -2,7 +2,7 @@ import base64
 import subprocess
 from google import genai
 
-MODEL = "gemini-3.8-flash-tts"
+MODEL = "gemini-2.5-flash-preview-tts"
 VOICE = "Charon"
 STYLE = "धीमी, गहरी, भावुक कहानी सुनाने वाली आवाज़, ठहराव के साथ"
 
