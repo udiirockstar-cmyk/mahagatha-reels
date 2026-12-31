@@ -1,26 +1,33 @@
-import json, os, sys, subprocess
-from tts import speak
-from video import build
-from post import post_reel
+name: run-video-pipeline
 
-story = sys.argv[1]
+on:
+  workflow_dispatch:
 
-data = json.load(open(f"stories/{story}.json", encoding="utf-8"))
-os.makedirs("output/audio", exist_ok=True)
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-for i, s in enumerate(data["scenes"]):
-    speak(s["text"], f"output/audio/{i:02d}.mp3")
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-out = f"output/{story}.mp4"
-build(data["scenes"], "output/audio", out)
-print("Video ready:", out)
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-lohit-deva
+          pip install -r requirements.txt
 
-repo = os.environ.get("GITHUB_REPOSITORY")
-if repo:
-    # release बनाओ, अगर पहले से है तो बस आगे बढ़ जाओ
-    subprocess.run(["gh", "release", "create", "videos", "--notes", "Reels"])
-    subprocess.run(["gh", "release", "upload", "videos", out, "--clobber"], check=True)
-    video_url = f"https://github.com/{repo}/releases/download/videos/{story}.mp4"
-    print(post_reel(video_url, data["caption"]))
-else:
-    print("GITHUB_REPOSITORY नहीं मिला, पोस्ट नहीं किया।")
+      - name: Run main script
+        run: |
+          mkdir -p stories
+          cp day*.json stories/
+          export PYTHONPATH=$(find . -name "tts.py" -printf "%h:")$(find . -name "video.py" -printf "%h:")$(find . -name "post.py" -printf "%h:")
+          python src/src/src/src/main.py day01
+
+      - name: Save video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: output/
