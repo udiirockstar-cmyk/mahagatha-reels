@@ -21,5 +21,7 @@ jobs:
 
       - name: Run main script
         run: |
+          mkdir -p stories
+          cp day*.json stories/
           export PYTHONPATH=$(find . -name "tts.py" -printf "%h:")$(find . -name "video.py" -printf "%h:")$(find . -name "post.py" -printf "%h:")
           python src/src/src/src/main.py day01
